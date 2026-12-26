@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Filateca 3D · Snapmaker U1</title>
+  <!-- Tailwind CSS por CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            slatebg: '#0f172a',
+            surface: '#1e293b',
+            snaporange: '#f97316',
+            cyanaccent: '#06b6d4',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Scrollbar sutil en modo oscuro */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .glass-header {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+    }
+    .swatch-checker {
+      background-image:
+        linear-gradient(45deg, #334155 25%, transparent 25%),
+        linear-gradient(-45deg, #334155 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #334155 75%),
+        linear-gradient(-45deg, transparent 75%, #334155 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- =========================================================
+       HEADER / BARRA DE SINCRONIZACIÓN BIDIRECCIONAL
+       ========================================================= -->
+  <header class="sticky top-0 z-30 glass-header border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <!-- Marca y título -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            Mi Filateca 3D
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/30">
+              Snapmaker U1
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400">Gestión Offline-First · Sincronización manual con Google Sheets</p>
+        </div>
+      </div>
+
+      <!-- Indicadores de red, estado local y botón Sincronizar -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Estado de Red -->
+        <div id="networkBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+          <span id="networkDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="networkText">En línea</span>
+        </div>
+
+        <!-- Estado de Cambios Locales -->
+        <div id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          <span id="syncText">Sincronizado</span>
+        </div>
+
+        <!-- Botón Modal de Sincronización -->
+        <button id="openSyncModalBtn" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition shadow-lg shadow-cyan-900/30 active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          ⚙ Sincronizar / Sheets
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por pestañas -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 border-t border-slate-800/80">
+      <button data-tab="filamentos" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-cyan-400 text-cyan-400 transition">
+        Filamentos (<span id="tabFilamentosCount">16</span>)
+      </button>
+      <button data-tab="geometrias" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+        Perfiles por Geometría (<span id="tabGeometriasCount">3</span>)
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       CONTENIDO PRINCIPAL
+       ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- Alerta de toast / notificaciones (sin alert()) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- =======================================================
+         PESTAÑA 1: FILAMENTOS
+         ======================================================= -->
+    <section id="tab-filamentos" class="space-y-6">
+      <!-- Tarjetas KPI -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total de Rollos</p>
+          <p id="kpiTotal" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">16</p>
+          <p id="kpiWeight" class="text-xs text-slate-400 mt-1">-- kg restantes aprox.</p>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-emerald-400 uppercase tracking-wider">Listos / Validados</p>
+          <p id="kpiListos" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+          <p class="text-xs text-slate-400 mt-1">Aptos para imprimir</p>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-orange-400 uppercase tracking-wider">Pendientes de Secado</p>
+          <p id="kpiSecar" class="text-2xl sm:text-3xl font-extrabold text-orange-400 mt-1">0</p>
+          <p class="text-xs text-slate-400 mt-1">Requieren calor previo</p>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-cyan-400 uppercase tracking-wider">Materiales Únicos</p>
+          <p id="kpiMateriales" class="text-2xl sm:text-3xl font-extrabold text-cyan-400 mt-1">0</p>
+          <p class="text-xs text-slate-400 mt-1">Familias en inventario</p>
+        </div>
+      </div>
+
+      <!-- Barra de búsqueda y filtros -->
+      <div class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+        <!-- Búsqueda -->
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="Buscar por #ID, marca, color, lote o notas..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500" />
+        </div>
+
+        <!-- Filtros por material y estado -->
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
+          <div class="flex flex-wrap gap-1.5" id="materialFilterChips">
+            <button data-material="Todos" class="mat-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 text-white transition">Todos</button>
+            <button data-material="PLA" class="mat-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">PLA</button>
+            <button data-material="PETG" class="mat-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">PETG</button>
+            <button data-material="FLEX (TPU)" class="mat-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">FLEX (TPU)</button>
+            <button data-material="TPO 95A" class="mat-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">TPO 95A</button>
+            <button data-material="ABS" class="mat-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">ABS</button>
+          </div>
+
+          <select id="estadoFilterSelect" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/50">
+            <option value="Todos">Todos los estados</option>
+            <option value="listos">Listos / Validados</option>
+            <option value="secar">Pendientes de Secado</option>
+            <option value="calibrar">Sellados / Calibrar</option>
+            <option value="pendiente">Otros / Pendientes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grilla de tarjetas de Filamentos -->
+      <div id="filamentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+      <!-- Estado vacío de búsqueda -->
+      <div id="emptyState" class="hidden text-center py-12 bg-slate-800/40 rounded-2xl border border-dashed border-slate-700">
+        <p class="text-slate-300 font-semibold">No se encontraron filamentos con esos filtros.</p>
+        <p class="text-slate-500 text-sm mt-1">Probá limpiar la búsqueda o seleccionar "Todos".</p>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         PESTAÑA 2: PERFILES POR GEOMETRÍA
+         ======================================================= -->
+    <section id="tab-geometrias" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">Perfiles y Recetas por Geometría</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Parámetros específicos de laminado vinculados a tus IDs de filamento.</p>
+        </div>
+        <button id="addGeoBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-400 text-white transition shadow-lg shadow-orange-900/30">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Nuevo perfil
+        </button>
+      </div>
+
+      <div id="geometriasGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       MODAL / DRAWER DE EDICIÓN DE FILAMENTO
+       ========================================================= -->
+  <div id="filamentModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Cabecera Modal -->
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-800/50">
+        <div class="flex items-center gap-3">
+          <div id="modalColorSwatch" class="w-9 h-9 rounded-xl border border-white/20 shadow-inner shrink-0"></div>
+          <div>
+            <h3 id="modalTitle" class="text-base sm:text-lg font-bold text-white">#01 · Printalot Flex</h3>
+            <p id="modalSubtitle" class="text-xs text-slate-400">FLEX (TPU) · Naranja Flúo · Lote FLE240119N</p>
+          </div>
+        </div>
+        <button id="closeFilamentModal" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Cuerpo Formulario -->
+      <form id="filamentForm" class="p-5 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="editId" />
+
+        <!-- Fila: Estado y Costo/g -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Estado de Humedad / Swatch</label>
+            <input id="editEstado" type="text"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" class="quick-estado px-2 py-0.5 text-[11px] rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25">Validado / Impreso</button>
+              <button type="button" class="quick-estado px-2 py-0.5 text-[11px] rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25">Listo (en uso)</button>
+              <button type="button" class="quick-estado px-2 py-0.5 text-[11px] rounded-lg bg-orange-500/15 text-orange-300 border border-orange-500/30 hover:bg-orange-500/25">Secar antes de usar</button>
+              <button type="button" class="quick-estado px-2 py-0.5 text-[11px] rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25">Probar flexión / pendiente</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Peso Restante (g) <span id="pesoInicialLabel" class="text-slate-500 font-normal"></span></label>
+            <input id="editPesoRestante" type="number" min="0" step="1"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Costo del Rollo (ARS)</label>
+            <input id="editCosto" type="number" min="0" step="1" placeholder="Ej: 28000"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+            <p id="liveCostoPorG" class="text-[11px] text-cyan-400 mt-1">Costo/g: Sin cargar</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Merma (%)</label>
+            <input id="editMerma" type="number" min="0" max="100" step="0.1"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Secado recomendado</label>
+            <input id="editSecado" type="text"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+          </div>
+        </div>
+
+        <!-- Bloque Parámetros de impresión U1 -->
+        <div class="border-t border-slate-800 pt-4">
+          <h4 class="text-xs font-bold text-orange-400 uppercase tracking-wider mb-3">Parámetros Técnicos (Snapmaker U1)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Temp. Boquilla (°C)</label>
+              <input id="editBoquilla" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Temp. Cama PEI (°C)</label>
+              <input id="editCama" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Flujo / Vel. Volumétrica Máx.</label>
+              <input id="editFlujo" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Pressure Advance</label>
+              <input id="editPA" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Retracción (dist. / vel.)</label>
+              <input id="editRetraccion" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Ventilador de capa</label>
+              <input id="editVentilador" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/40" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Notas separadas -->
+        <div class="border-t border-slate-800 pt-4 space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-cyan-400 mb-1">Notas Técnicas de Calibración</label>
+            <textarea id="editNotasTecnicas" rows="2"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Notas Extras Personales</label>
+            <textarea id="editNotasExtras" rows="2" placeholder="Observaciones, ideas de uso, proveedor, etc."
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"></textarea>
+          </div>
+        </div>
+      </form>
+
+      <!-- Footer Modal -->
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-800/40 flex items-center justify-end gap-2">
+        <button type="button" id="cancelFilamentModal" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">Cancelar</button>
+        <button type="submit" form="filamentForm" class="px-5 py-2 rounded-xl text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition shadow-lg shadow-cyan-900/30">
+          Guardar localmente
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL DE PERFIL DE GEOMETRÍA (CREAR / EDITAR)
+       ========================================================= -->
+  <div id="geoModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-800/50">
+        <h3 id="geoModalTitle" class="text-base sm:text-lg font-bold text-white">Nuevo Perfil de Geometría</h3>
+        <button id="closeGeoModal" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="geoForm" class="p-5 overflow-y-auto space-y-4 flex-1">
+        <input type="hidden" id="geoEditIndex" value="-1" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">ID Perfil</label>
+            <input id="geoId" type="text" required placeholder="GEO-04" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Filamento Vinculado</label>
+            <select id="geoFilamentoId" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Tipo de Geometría / Categoría</label>
+          <input id="geoTipo" type="text" required placeholder="Ej: Carcasa / Soporte con carga" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Archivo / Modelo de referencia</label>
+          <input id="geoModelo" type="text" required placeholder="Ej: soporte_taladro.3mf" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Escala (X / Y / Z)</label>
+            <input id="geoEscala" type="text" value="100% / 100% / 100%" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Capa / Paredes / Relleno</label>
+            <input id="geoEstructura" type="text" placeholder="0.20mm · 3 paredes · 15% Giroide" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Velocidades</label>
+          <input id="geoVelocidades" type="text" placeholder="Ext 80 · Int 120 mm/s" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Notas de Laminado</label>
+          <textarea id="geoNotas" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"></textarea>
+        </div>
+      </form>
+
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-800/40 flex items-center justify-end gap-2">
+        <button type="button" id="cancelGeoModal" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">Cancelar</button>
+        <button type="submit" form="geoForm" class="px-5 py-2 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-400 text-white transition">Guardar perfil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL DE SINCRONIZACIÓN / GOOGLE SHEETS / RESPALDO JSON
+       ========================================================= -->
+  <div id="syncModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-800/50">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white">Sincronización &amp; Respaldo</h3>
+          <p class="text-xs text-slate-400">Google Sheets (Apps Script) · Offline-First</p>
+        </div>
+        <button id="closeSyncModal" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <!-- URL de Apps Script -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">URL de Google Apps Script (Web App)</label>
+          <div class="flex gap-2">
+            <input id="appsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+            <button id="saveUrlBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white transition">
+              Guardar
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Se guarda solo en este navegador (localStorage).</p>
+        </div>
+
+        <!-- Acciones bidireccionales explícitas -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="pullOnlineBtn" class="flex flex-col items-center justify-center gap-1 p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white transition active:scale-95">
+            <span class="text-sm font-bold text-cyan-400">⬇ Online → Local</span>
+            <span class="text-[11px] text-slate-400">Descargar desde Sheets</span>
+          </button>
+          <button id="pushLocalBtn" class="flex flex-col items-center justify-center gap-1 p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white transition active:scale-95">
+            <span class="text-sm font-bold text-orange-400">⬆ Local → Online</span>
+            <span class="text-[11px] text-slate-400">Subir cambios a Sheets</span>
+          </button>
+        </div>
+
+        <!-- Registro de última sincronización -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs space-y-1">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Última edición local:</span>
+            <span id="lastLocalEditLabel" class="text-slate-200 font-medium">--</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Última sincronización remota:</span>
+            <span id="lastRemoteSyncLabel" class="text-slate-200 font-medium">--</span>
+          </div>
+        </div>
+
+        <!-- Respaldo JSON -->
+        <div class="border-t border-slate-800 pt-4">
+          <p class="text-xs font-semibold text-slate-300 mb-2">Respaldo Local (JSON)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportJsonBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+              Exportar respaldo JSON
+            </button>
+            <label class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-center cursor-pointer transition">
+              Importar JSON
+              <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL DE CONFIRMACIÓN PERSONALIZADO (Sin confirm())
+       ========================================================= -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h4 id="confirmTitle" class="text-base font-bold text-white">Confirmar acción</h4>
+      <p id="confirmMessage" class="text-sm text-slate-300"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+        <button id="confirmAcceptBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-orange-500 hover:bg-orange-400 text-white">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. DATOS PRECARGADOS EXACTOS (16 ROLLOS + 3 GEOMETRÍAS)
+    // =========================================================
+    const INITIAL_FILAMENTOS = [
+      { id: '#01', marca: 'Printalot', linea: 'Flex', material: 'FLEX (TPU)', color: 'Naranja Flúo', hex: '#FF5500', lote: 'FLE240119N', estado: 'Sellado (Calibrar)', boquilla: '220-230 (base U1: 230/225)', cama: '20-50 (base U1: 45)', flujo: '0.99 / 3.2 mm3/s', pa: 'N/A (Off)', retraccion: '0.6 mm / 20 mm/s', ventilador: '40-65%', secado: '60-65°C / 4-6h', pesoInicial: 500, pesoRestante: 500, costoRollo: '', merma: 10, notasTecnicas: 'Sellado al vacío con sílica gel. Bobina vacía 125 g. Usar este rollo para calibrar y sacar el swatch de Printalot FLEX.', notasExtras: '' },
+      { id: '#02', marca: 'Hellbot', linea: 'Ecofila', material: 'PLA', color: 'Rosa', hex: '#F4436C', lote: 'B-27809', estado: 'Muy húmedo - Secar antes de usar', boquilla: '190-210', cama: '40-60 (rec. 55-60)', flujo: 'Estándar PLA', pa: '(pendiente)', retraccion: '(pendiente)', ventilador: '100%', secado: '45-50°C / 4-6h', pesoInicial: 1000, pesoRestante: 350, costoRollo: '', merma: 10, notasTecnicas: 'Quebradizo al doblar: prueba de secado en cama caliente (45-50°C, 4-5h). Cortar 30-50 cm de punta tras secado.', notasExtras: 'Rollo empezado en carrete calado.' },
+      { id: '#03', marca: 'Hellbot', linea: 'Ecofila Recarga', material: 'PLA', color: 'Rosa', hex: '#F4436C', lote: 'ART. 1767 / 7798356780518', estado: 'Sellado (Calibrar)', boquilla: '190-210 (base U1: 205-210)', cama: '40-60 (rec. 55-60)', flujo: 'Estándar PLA', pa: '(pendiente)', retraccion: '(pendiente)', ventilador: '100%', secado: '45-50°C / 4-6h', pesoInicial: 1000, pesoRestante: 1000, costoRollo: '', merma: 10, notasTecnicas: 'Formato Refill sin tapas: montar en tapas Master Spool Hellbot antes de cortar precintos. Usar este para calibrar la familia Hellbot PLA.', notasExtras: 'Mismo color que #02.' },
+      { id: '#04', marca: 'Printalot', linea: 'Flex', material: 'FLEX (TPU)', color: 'Naranja Flúo', hex: '#FF5500', lote: 'FLE240119N', estado: 'Bolsa pinchada - Secar antes de usar', boquilla: '220-230 (base U1: 230/225)', cama: '20-50 (base U1: 45)', flujo: '0.99 / 3.2 mm3/s', pa: 'N/A (Off)', retraccion: '0.6 mm / 20 mm/s', ventilador: '40-65%', secado: '60-65°C / 4-6h', pesoInicial: 500, pesoRestante: 500, costoRollo: '', merma: 10, notasTecnicas: 'Mismo lote que #01 pero sin vacío. Secar antes de usar para evitar microburbujas y textura áspera. Bobina vacía 125 g.', notasExtras: 'Segundo carrete para stock/multicabezal.' },
+      { id: '#05', marca: 'Hellbot', linea: 'Ecofila', material: 'PLA', color: 'Amarillo', hex: '#F7D117', lote: 'A-15244', estado: 'Probar flexión / pendiente', boquilla: '190-210 (base U1: 205-210)', cama: '40-60 (rec. 55-60)', flujo: 'Estándar PLA', pa: '(pendiente)', retraccion: '(pendiente)', ventilador: '100%', secado: '45-50°C / 4-6h', pesoInicial: 1000, pesoRestante: 450, costoRollo: '', merma: 10, notasTecnicas: 'Hacer prueba de flexión en punta antes de meter en tubos PTFE. Comparte perfil base de Hellbot PLA con #03.', notasExtras: 'Envuelto en film plástico, montado en Master Spool.' },
+      { id: '#06', marca: 'Printalot', linea: 'Estándar', material: 'ABS', color: 'Negro', hex: '#1A1A1A', lote: '0F00000107', estado: 'Suelto en bolsa - Secar si burbujea', boquilla: '225-240 (base U1: 245-255)', cama: '100-110 (base U1: 100)', flujo: '(pendiente)', pa: '(pendiente)', retraccion: '(pendiente)', ventilador: '0-15%', secado: '70-80°C / 4-6h', pesoInicial: 1000, pesoRestante: 750, costoRollo: '', merma: 12, notasTecnicas: 'Evitar corrientes de aire (U1 abierta) para reducir warping. Ventilar ambiente por vapores de estireno.', notasExtras: 'Buen nivel restante según escala del carrete.' },
+      { id: '#07', marca: 'Hellbot', linea: 'Ecofila', material: 'PLA', color: 'Verde Lima', hex: '#76C82A', lote: 'B-19213', estado: 'Probar flexión / pendiente', boquilla: '190-210 (base U1: 205-210)', cama: '40-60 (rec. 55-60)', flujo: 'Estándar PLA', pa: '(pendiente)', retraccion: '(pendiente)', ventilador: '100%', secado: '45-50°C / 4-6h', pesoInicial: 1000, pesoRestante: 550, costoRollo: '', merma: 10, notasTecnicas: 'Hacer prueba de flexión en punta antes de cargar. Comparte perfil base de Hellbot PLA con #03.', notasExtras: 'Envuelto en film plástico, buen resto en Master Spool.' },
+      { id: '#08', marca: 'Printalot', linea: 'Flex', material: 'FLEX (TPU)', color: 'Negro', hex: '#1A1A1A', lote: '2E7C3 / PFLE17502120', estado: 'Bolsa zip - Secar antes de swatch', boquilla: '220-230 (base U1: 230/225)', cama: '20-50 (base U1: 45)', flujo: '0.99 / 3.2 mm3/s', pa: 'N/A (Off)', retraccion: '0.6 mm / 20 mm/s', ventilador: '40-65%', secado: '60-65°C / 4-6h', pesoInicial: 250, pesoRestante: 250, costoRollo: '', merma: 10, notasTecnicas: 'Carrete de cartón chico (250 g): vigilar fricción/tironeo en portacarretes para no estirar el FLEX.', notasExtras: '' },
+      { id: '#09', marca: 'Printalot', linea: 'Flex', material: 'FLEX (TPU)', color: 'Gris', hex: '#808080', lote: '(sin lote visible)', estado: 'Bolsa zip - Secar antes de swatch', boquilla: '220-230 (base U1: 230/225)', cama: '20-50 (base U1: 45)', flujo: '0.99 / 3.2 mm3/s', pa: 'N/A (Off)', retraccion: '0.6 mm / 20 mm/s', ventilador: '40-65%', secado: '60-65°C / 4-6h', pesoInicial: 250, pesoRestante: 250, costoRollo: '', merma: 10, notasTecnicas: 'Carrete de cartón chico (250 g): vigilar fricción/tironeo en portacarretes.', notasExtras: '' },
+      { id: '#10', marca: 'Snapmaker', linea: '(Validado)', material: 'TPO 95A', color: 'Traslúcido', hex: '#D8E6ED', lote: '(N/A)', estado: 'Validado / Impreso', boquilla: '230 / 225', cama: '45', flujo: '0.98-1.00 / 3.2 mm3/s', pa: 'N/A (Off)', retraccion: '0.6 mm / 20 mm/s', ventilador: '40% mín (40s) / 65% máx (8s)', secado: '70°C / 8h', pesoInicial: 1000, pesoRestante: 970, costoRollo: '', merma: 10, notasTecnicas: 'Sin Z-hop. Brim 5 mm (sep 0.15 mm). No usar calibración dinámica de flujo en U1. Umbral de ventilador corregido (40% mín / 65% máx).', notasExtras: 'Muy buen tacto gomoso, traslucidez pareja. Ideal para fundas y grips.' },
+      { id: '#11', marca: 'Snapmaker', linea: 'SnapSpeed', material: 'PLA', color: 'Red', hex: '#D32F2F', lote: '(N/A)', estado: 'Listo (en uso)', boquilla: '190-210 / HS 210-230 (U1: 220)', cama: '25-60 (rec. 55-60)', flujo: 'High-Speed U1', pa: '(perfil nativo)', retraccion: '(perfil nativo)', ventilador: '100%', secado: '45-50°C / 4h', pesoInicial: 500, pesoRestante: 450, costoRollo: '', merma: 10, notasTecnicas: 'Montado en slot 3 de la Snapmaker U1. Carrete de cartón con ventana. Imprimiendo swatch Tanda 1.', notasExtras: 'Parte del cuarteto nativo de la U1.' },
+      { id: '#12', marca: 'Snapmaker', linea: 'SnapSpeed', material: 'PLA', color: 'White', hex: '#F5F5F5', lote: '(N/A)', estado: 'Listo (en uso)', boquilla: '190-210 / HS 210-230 (U1: 220)', cama: '25-60 (rec. 55-60)', flujo: 'High-Speed U1', pa: '(perfil nativo)', retraccion: '(perfil nativo)', ventilador: '100%', secado: '45-50°C / 4h', pesoInicial: 500, pesoRestante: 465, costoRollo: '', merma: 10, notasTecnicas: 'Carrete de cartón con ventana. Perfil nativo SnapSpeed PLA en Orca. Imprimiendo swatch Tanda 1.', notasExtras: 'Ideal para caja Gridfinity y contrastes.' },
+      { id: '#13', marca: 'Snapmaker', linea: 'SnapSpeed', material: 'PLA', color: 'Black', hex: '#1A1A1A', lote: '(N/A)', estado: 'Listo (en uso)', boquilla: '190-210 / HS 210-230 (U1: 220)', cama: '25-60 (rec. 55-60)', flujo: 'High-Speed U1', pa: '(perfil nativo)', retraccion: '(perfil nativo)', ventilador: '100%', secado: '45-50°C / 4h', pesoInicial: 500, pesoRestante: 465, costoRollo: '', merma: 10, notasTecnicas: 'Carrete de cartón con ventana. Perfil nativo SnapSpeed PLA en Orca. Imprimiendo swatch Tanda 1.', notasExtras: 'Parte del cuarteto nativo de la U1.' },
+      { id: '#14', marca: 'Creality', linea: 'CR-PETG', material: 'PETG', color: 'Red', hex: '#D32F2F', lote: '5B626500879', estado: 'Pendiente swatch', boquilla: '230-250 (base U1: 245/240)', cama: '70-80', flujo: '8-10 mm3/s', pa: '(pendiente)', retraccion: '(pendiente)', ventilador: '30-50%', secado: '60-65°C / 4-6h', pesoInicial: 1000, pesoRestante: 1000, costoRollo: '', merma: 10, notasTecnicas: 'Verificar humedad si estuvo abierto. Comparte perfil base con #15.', notasExtras: 'Etiqueta blanca dice Red (marcado 14).' },
+      { id: '#15', marca: 'Creality', linea: 'CR-PETG', material: 'PETG', color: 'Black', hex: '#1A1A1A', lote: '5B326500879', estado: 'Ya usado / Validar swatch', boquilla: '230-250 (base U1: 245/240)', cama: '70-80', flujo: '8-10 mm3/s', pa: '(pendiente)', retraccion: '(pendiente)', ventilador: '30-50%', secado: '60-65°C / 4-6h', pesoInicial: 1000, pesoRestante: 850, costoRollo: '', merma: 10, notasTecnicas: 'Ya usado previamente en la U1. Caja exterior reutilizada de Sky Blue, carrete real es Black.', notasExtras: '' },
+      { id: '#16', marca: 'Snapmaker', linea: 'SnapSpeed', material: 'PLA', color: 'Yellow', hex: '#F7D117', lote: '(N/A)', estado: 'Listo', boquilla: '190-210 / HS 210-230 (U1: 220)', cama: '25-60 (rec. 55-60)', flujo: 'High-Speed U1', pa: '(perfil nativo)', retraccion: '(perfil nativo)', ventilador: '100%', secado: '45-50°C / 4h', pesoInicial: 500, pesoRestante: 500, costoRollo: '', merma: 10, notasTecnicas: 'Carrete de cartón con ventana. Completa cuarteto nativo (#11, #12, #13, #16).', notasExtras: 'Ideal para multicolor en 4 cabezales.' }
+    ];
+
+    const INITIAL_GEOMETRIAS = [
+      { id: 'GEO-01', idFilamento: '#10', tipo: 'Grip fino / Funda lápiz elástica', modelo: 'spen_grip_b_20250226.stp (S Pen Tab S6 Lite)', escala: '82% / 82% / 100%', estructura: '0.20mm · 3 paredes · 15% Giroide · Int/Ext', velocidades: 'Ext 35-40 · Int 45-50 · Travel 150 mm/s', notas: 'Costura alineada atrás. Brim 5 mm. Validado liso y texturizado.' },
+      { id: 'GEO-02', idFilamento: '#15', tipo: 'Piezas estructurales / Soportes con carga', modelo: 'Genérico funcional PETG', escala: '100% / 100% / 100%', estructura: '0.20mm · 4 paredes · 25% Giroide', velocidades: 'Ext 80 · Int 120 mm/s', notas: 'Plantilla base lista para ajustar con Creality CR-PETG (#14/#15).' },
+      { id: 'GEO-03', idFilamento: '#12', tipo: 'Organizadores / Cajas Gridfinity', modelo: '2549491 (Bin 3x3 Swatches)', escala: '100% / 100% / 100%', estructura: '0.24mm · 2-3 paredes · 10% Cúbico', velocidades: 'Estándar PLA U1', notas: 'Sin soportes. Plantilla base para SnapSpeed PLA.' }
+    ];
+
+    // =========================================================
+    // 2. GESTIÓN DE ESTADO Y ALMACENAMIENTO LOCAL (OFFLINE-FIRST)
+    // =========================================================
+    const STORAGE_KEY = 'filateca_u1_state_v1';
+
+    let state = loadState();
+    let activeMaterial = 'Todos';
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.filamentos) && Array.isArray(parsed.geometrias)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Error leyendo localStorage:', e);
+      }
+      return {
+        filamentos: JSON.parse(JSON.stringify(INITIAL_FILAMENTOS)),
+        geometrias: JSON.parse(JSON.stringify(INITIAL_GEOMETRIAS)),
+        appsScriptUrl: '',
+        pendingLocalChanges: false,
+        lastLocalEdit: null,
+        lastRemoteSync: null
+      };
+    }
+
+    function saveState(markDirty = false) {
+      if (markDirty) {
+        state.pendingLocalChanges = true;
+        state.lastLocalEdit = new Date().toISOString();
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Error al guardar en localStorage', 'error');
+      }
+      updateSyncIndicators();
+    }
+
+    // =========================================================
+    // 3. UTILIDADES VISUALES
+    // =========================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-slate-800 border-slate-600 text-slate-100',
+        success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+        warning: 'bg-orange-950/90 border-orange-500/50 text-orange-200',
+        error: 'bg-rose-950/90 border-rose-500/50 text-rose-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function openConfirm(title, message, onAccept) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onAccept;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return 'Nunca';
+      try {
+        return new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+      } catch {
+        return iso;
+      }
+    }
+
+    function getEstadoCategory(estado) {
+      const e = (estado || '').toLowerCase();
+      if (e.includes('secar') || e.includes('húmedo') || e.includes('humedo')) return 'secar';
+      if (e.includes('validado') || e.includes('listo')) return 'listos';
+      if (e.includes('sellado')) return 'calibrar';
+      return 'pendiente';
+    }
+
+    function getEstadoBadgeClass(estado) {
+      const cat = getEstadoCategory(estado);
+      if (cat === 'listos') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      if (cat === 'secar') return 'bg-orange-500/15 text-orange-300 border-orange-500/30';
+      if (cat === 'calibrar') return 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+    }
+
+    function calcCostoPorG(f) {
+      const costo = parseFloat(f.costoRollo);
+      const pesoIni = parseFloat(f.pesoInicial);
+      if (!isNaN(costo) && costo > 0 && !isNaN(pesoIni) && pesoIni > 0) {
+        return (costo / pesoIni).toFixed(2);
+      }
+      return null;
+    }
+
+    // =========================================================
+    // 4. INDICADORES DE RED Y SINCRONIZACIÓN
+    // =========================================================
+    function updateNetworkIndicator() {
+      const online = navigator.onLine;
+      const badge = document.getElementById('networkBadge');
+      const dot = document.getElementById('networkDot');
+      const text = document.getElementById('networkText');
+      if (online) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = 'En línea';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        text.textContent = 'Sin conexión';
+      }
+    }
+
+    function updateSyncIndicators() {
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncText');
+      if (state.pendingLocalChanges) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = 'Cambios locales pendientes';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700';
+        dot.className = 'w-2 h-2 rounded-full bg-cyan-400';
+        text.textContent = 'Sincronizado';
+      }
+      document.getElementById('lastLocalEditLabel').textContent = formatDate(state.lastLocalEdit);
+      document.getElementById('lastRemoteSyncLabel').textContent = formatDate(state.lastRemoteSync);
+    }
+
+    // =========================================================
+    // 5. RENDERIZADO DE KPIs Y FILAMENTOS
+    // =========================================================
+    function renderKPIs() {
+      const total = state.filamentos.length;
+      const listos = state.filamentos.filter(f => getEstadoCategory(f.estado) === 'listos').length;
+      const secar = state.filamentos.filter(f => getEstadoCategory(f.estado) === 'secar').length;
+      const materialesUnicos = new Set(state.filamentos.map(f => f.material)).size;
+      const pesoTotalG = state.filamentos.reduce((acc, f) => acc + (parseFloat(f.pesoRestante) || 0), 0);
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiWeight').textContent = `${(pesoTotalG / 1000).toFixed(2)} kg restantes aprox.`;
+      document.getElementById('kpiListos').textContent = listos;
+      document.getElementById('kpiSecar').textContent = secar;
+      document.getElementById('kpiMateriales').textContent = materialesUnicos;
+      document.getElementById('tabFilamentosCount').textContent = total;
+      document.getElementById('tabGeometriasCount').textContent = state.geometrias.length;
+    }
+
+    function renderFilamentos() {
+  const grid = document.getElementById('filamentsGrid');
+  const empty = document.getElementById('emptyState');
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const estadoFilter = document.getElementById('estadoFilterSelect').value;
+
+  const normalize = (f) => ({
+    id: String(f.id ?? f.ID ?? ''),
+    marca: String(f.marca ?? f.Marca ?? ''),
+    linea: String(f.linea ?? f.Linea ?? ''),
+    material: String(f.material ?? f.Material ?? ''),
+    color: String(f.color ?? f.Color_Acabado ?? ''),
+    hex: String(f.hex ?? f.Codigo_Hex ?? '#888888'),
+    lote: String(f.lote ?? f.Lote_Codigo ?? ''),
+    estado: String(f.estado ?? f.Estado_Humedad_Swatch ?? ''),
+    boquilla: String(f.boquilla ?? f.Temp_Boquilla_C ?? ''),
+    cama: String(f.cama ?? f.Temp_Cama_PEI_C ?? ''),
+    pesoInicial: f.pesoInicial ?? f.Peso_Inicial_g ?? 0,
+    pesoRestante: f.pesoRestante ?? f.Peso_Restante_g ?? 0,
+    costoRollo: f.costoRollo ?? f.Costo_Rollo_ARS ?? '',
+    mermaPct: f.mermaPct ?? f.Merma_pct ?? 10,
+    notasTecnicas: String(f.notasTecnicas ?? f.Notas_Tecnicas_Calibracion ?? ''),
+    notasExtras: String(f.notasExtras ?? f.Notas_Extras_Personales ?? ''),
+    raw: f
+  });
+
+  const normalized = (state.filamentos || []).map(normalize);
+
+  const filtered = normalized.filter(f => {
+    const matchMat = activeMaterial === 'Todos' || f.material === activeMaterial;
+    const matchEst = estadoFilter === 'Todos' || getEstadoCategory(f.estado) === estadoFilter;
+    const haystack = `${f.id} ${f.marca} ${f.linea} ${f.material} ${f.color} ${f.lote} ${f.estado} ${f.notasTecnicas} ${f.notasExtras}`.toLowerCase();
+    const matchQ = !q || haystack.includes(q);
+    return matchMat && matchEst && matchQ;
+  });
+
+  grid.innerHTML = '';
+  if (filtered.length === 0) {
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  filtered.forEach(f => {
+    const inicial = parseFloat(f.pesoInicial) || 1;
+    const restante = parseFloat(f.pesoRestante) || 0;
+    const pct = Math.min(100, Math.max(0, Math.round((restante / inicial) * 100)));
+    const cpg = calcCostoPorG(f.raw);
+    const colorLower = f.color.toLowerCase();
+    const isTranslucent = colorLower.includes('traslúcido') || colorLower.includes('traslucido');
+
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'text-left bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 rounded-2xl p-4 transition-all duration-200 flex flex-col gap-3 shadow-sm hover:shadow-cyan-950/40 active:scale-[0.99] group';
+    card.addEventListener('click', () => openFilamentModal(f.id));
+
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2 w-full">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl border border-white/15 shadow-inner shrink-0 ${isTranslucent ? 'swatch-checker' : ''}" style="${isTranslucent ? `background-color: ${f.hex}AA;` : `background-color: ${f.hex};`}"></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-extrabold px-1.5 py-0.5 rounded bg-slate-900 text-cyan-400 border border-slate-700">${f.id}</span>
+              <span class="text-[11px] font-semibold text-slate-400 truncate">${f.material}</span>
+            </div>
+            <h3 class="text-sm font-bold text-white truncate mt-0.5 group-hover:text-cyan-300 transition">${f.marca} ${f.linea}</h3>
+            <p class="text-xs text-slate-300 truncate">${f.color}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full">
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getEstadoBadgeClass(f.estado)} truncate max-w-full">
+          ${f.estado}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-900/60 rounded-xl p-2.5 border border-slate-700/50 w-full">
+        <div>
+          <span class="text-slate-500 block">Boquilla</span>
+          <span class="text-slate-200 font-medium truncate block" title="${f.boquilla}">${f.boquilla}</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Cama PEI</span>
+          <span class="text-slate-200 font-medium truncate block" title="${f.cama}">${f.cama}</span>
+        </div>
+      </div>
+
+      <div class="w-full space-y-1.5 mt-auto">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400">Restante: <strong class="text-white">${restante} g</strong> <span class="text-slate-500">/ ${inicial} g</span></span>
+          <span class="text-cyan-400 font-semibold">${cpg ? `$${cpg}/g` : '— $/g'}</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+          <div class="h-full rounded-full transition-all" style="width: ${pct}%; background-color: ${pct < 25 ? '#f97316' : '#06b6d4'};"></div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+    // =========================================================
+    // 6. RENDERIZADO DE PERFILES POR GEOMETRÍA
+    // =========================================================
+    function renderGeometrias() {
+  const grid = document.getElementById('geometriasGrid');
+  grid.innerHTML = '';
+
+  (state.geometrias || []).forEach((g, idx) => {
+    const id = String(g.ID_Perfil ?? g.id ?? g.ID ?? '').trim();
+    const idFil = String(g.ID_Filamento ?? g.idFilamento ?? '').trim();
+    const tipo = String(g.Geometria_Caso_Uso ?? g.tipo ?? g.Tipo_Geometria ?? '').trim();
+    const modelo = String(g.Archivo_Modelo_Base ?? g.modelo ?? g.Modelo_Referencia ?? '').trim();
+    const escala = String(g.Escala_XYZ ?? g.escala ?? '').trim();
+    const estructura = String(g.Capa_Paredes_Relleno ?? g.estructura ?? '').trim();
+    const velocidades = String(g.Velocidades_Clave ?? g.velocidades ?? '').trim();
+    const notas = String(g.Notas_Geometria ?? g.notas ?? '').trim();
+
+    const fil = (state.filamentos || []).find(
+      f => String(f.ID ?? f.id ?? '').trim() === idFil
+    );
+    const swatchHex = fil ? String(fil.Codigo_Hex ?? fil.hex ?? '#64748b') : '#64748b';
+    const filLabel = fil
+      ? `${fil.ID ?? fil.id} · ${fil.Marca ?? fil.marca} ${fil.Material ?? fil.material} (${fil.Color_Acabado ?? fil.color})`
+      : idFil;
+
+    const card = document.createElement('div');
+    card.className = 'bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 flex flex-col gap-3 shadow-sm hover:border-orange-500/40 transition';
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-3 w-full">
+        <div class="flex-1 min-w-0">
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-orange-500/15 text-orange-400 border border-orange-500/30">${id || '—'}</span>
+          <h3 class="text-sm font-bold text-white mt-1.5 break-words">${tipo || 'Sin categoría'}</h3>
+          <p class="text-xs text-slate-400 break-words">${modelo || 'Sin modelo'}</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+          <button data-geo-idx="${idx}" class="edit-geo-btn p-2 rounded-xl bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Editar perfil">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828a2 2 0 01-1.414.586H8v-2.414a2 2 0 01.586-1.414z" />
+            </svg>
+          </button>
+          <button data-geo-idx="${idx}" class="delete-geo-btn p-2 rounded-xl bg-slate-900 hover:bg-rose-950/80 text-slate-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 transition" title="Eliminar perfil">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 bg-slate-900/70 rounded-xl px-3 py-2 border border-slate-700/60">
+        <span class="w-4 h-4 rounded-md border border-white/20 shrink-0" style="background-color: ${swatchHex};"></span>
+        <span class="text-xs font-medium text-slate-200 truncate">${filLabel}</span>
+      </div>
+      <div class="space-y-1.5 text-xs text-slate-300">
+        <div><span class="text-slate-500">Escala X/Y/Z:</span> ${escala || '—'}</div>
+        <div><span class="text-slate-500">Estructura:</span> ${estructura || '—'}</div>
+        <div><span class="text-slate-500">Velocidades:</span> ${velocidades || '—'}</div>
+      </div>
+      ${notas ? `<p class="text-xs text-slate-400 bg-slate-900/40 rounded-xl p-2.5 border border-slate-700/40 mt-auto">${notas}</p>` : ''}
+    `;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('.edit-geo-btn').forEach(btn => {
+    btn.addEventListener('click', () => openGeoModal(parseInt(btn.dataset.geoIdx, 10)));
+  });
+
+  grid.querySelectorAll('.delete-geo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.geoIdx, 10);
+          const g = state.geometrias[idx];
+          if (!g) return;
+          const id = String(g.ID_Perfil ?? g.id ?? '').trim() || `Perfil #${idx + 1}`;
+          openConfirm(
+            'Eliminar perfil',
+            `¿Querés eliminar ${id}? Se marcará como cambio local pendiente; usá ⬆ Local → Online para borrarlo también en Google Sheets.`,
+            () => {
+              state.geometrias.splice(idx, 1);
+              saveState(true);
+              renderAll();
+              showToast(`${id} eliminado localmente.`, 'warning');
+            }
+          );
+        });
+      });
+}
+
+    // =========================================================
+    // 7. MODALES: EDICIÓN DE FILAMENTO & GEOMETRÍA
+    // =========================================================
+    function openFilamentModal(id) {
+  const targetId = String(id ?? '').trim();
+  const raw = (state.filamentos || []).find(
+    item => String(item.id ?? item.ID ?? '').trim() === targetId
+  );
+  if (!raw) return;
+
+  const f = {
+    id: String(raw.id ?? raw.ID ?? ''),
+    marca: String(raw.marca ?? raw.Marca ?? ''),
+    linea: String(raw.linea ?? raw.Linea ?? ''),
+    material: String(raw.material ?? raw.Material ?? ''),
+    color: String(raw.color ?? raw.Color_Acabado ?? ''),
+    hex: String(raw.hex ?? raw.Codigo_Hex ?? '#888888'),
+    lote: String(raw.lote ?? raw.Lote_Codigo ?? ''),
+    estado: String(raw.estado ?? raw.Estado_Humedad_Swatch ?? ''),
+    pesoInicial: raw.pesoInicial ?? raw.Peso_Inicial_g ?? 0,
+    pesoRestante: raw.pesoRestante ?? raw.Peso_Restante_g ?? 0,
+    costoRollo: raw.costoRollo ?? raw.Costo_Rollo_ARS ?? '',
+    merma: raw.merma ?? raw.mermaPct ?? raw.Merma_pct ?? '',
+    secado: String(raw.secado ?? raw.Secado_Recomendado ?? ''),
+    boquilla: String(raw.boquilla ?? raw.Temp_Boquilla_C ?? ''),
+    cama: String(raw.cama ?? raw.Temp_Cama_PEI_C ?? ''),
+    flujo: String(raw.flujo ?? raw.Flujo_Vol_Max ?? ''),
+    pa: String(raw.pa ?? raw.Pressure_Advance_K ?? ''),
+    retraccion: String(raw.retraccion ?? raw.Retraccion ?? ''),
+    ventilador: String(raw.ventilador ?? raw.Ventilador_pct ?? ''),
+    notasTecnicas: String(raw.notasTecnicas ?? raw.Notas_Tecnicas_Calibracion ?? ''),
+    notasExtras: String(raw.notasExtras ?? raw.Notas_Extras_Personales ?? '')
+  };
+
+  document.getElementById('editId').value = f.id;
+  document.getElementById('modalColorSwatch').style.backgroundColor = f.hex;
+  document.getElementById('modalTitle').textContent = `${f.id} · ${f.marca} ${f.linea}`;
+  document.getElementById('modalSubtitle').textContent = `${f.material} · ${f.color} · Lote: ${f.lote}`;
+  document.getElementById('editEstado').value = f.estado;
+  document.getElementById('pesoInicialLabel').textContent = `(inicial: ${f.pesoInicial} g)`;
+  document.getElementById('editPesoRestante').value = f.pesoRestante;
+  document.getElementById('editCosto').value = f.costoRollo;
+  document.getElementById('editMerma').value = f.merma;
+  document.getElementById('editSecado').value = f.secado;
+  document.getElementById('editBoquilla').value = f.boquilla;
+  document.getElementById('editCama').value = f.cama;
+  document.getElementById('editFlujo').value = f.flujo;
+  document.getElementById('editPA').value = f.pa;
+  document.getElementById('editRetraccion').value = f.retraccion;
+  document.getElementById('editVentilador').value = f.ventilador;
+  document.getElementById('editNotasTecnicas').value = f.notasTecnicas;
+  document.getElementById('editNotasExtras').value = f.notasExtras;
+
+  updateLiveCostoLabel(f.pesoInicial);
+
+  const modal = document.getElementById('filamentModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+    function updateLiveCostoLabel(pesoInicial) {
+      const c = parseFloat(document.getElementById('editCosto').value);
+      const label = document.getElementById('liveCostoPorG');
+      if (!isNaN(c) && c > 0 && pesoInicial > 0) {
+        label.textContent = `Costo/g automático: $${(c / pesoInicial).toFixed(2)} ARS/g`;
+      } else {
+        label.textContent = 'Costo/g: Sin cargar';
+      }
+    }
+
+    function closeFilamentModal() {
+      const modal = document.getElementById('filamentModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function populateGeoFilamentSelect(selectedId) {
+    const sel = document.getElementById('geoFilamentoId');
+    sel.innerHTML = '';
+    (state.filamentos || []).forEach(f => {
+    const id = String(f.id ?? f.ID ?? '').trim();
+    const marca = String(f.marca ?? f.Marca ?? '').trim();
+    const material = String(f.material ?? f.Material ?? '').trim();
+    const color = String(f.color ?? f.Color_Acabado ?? '').trim();
+
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = `${id} · ${marca} ${material} (${color})`;
+    if (id === String(selectedId ?? '').trim()) opt.selected = true;
+    sel.appendChild(opt);
+    });
+}
+
+    function openGeoModal(index = -1) {
+  document.getElementById('geoEditIndex').value = index;
+  const title = document.getElementById('geoModalTitle');
+
+  if (index >= 0) {
+    const g = state.geometrias[index];
+    if (!g) return;
+    const id = String(g.ID_Perfil ?? g.id ?? '').trim();
+    const idFil = String(g.ID_Filamento ?? g.idFilamento ?? '').trim();
+
+    title.textContent = `Editar ${id}`;
+    document.getElementById('geoId').value = id;
+    populateGeoFilamentSelect(idFil);
+    document.getElementById('geoTipo').value = String(g.Geometria_Caso_Uso ?? g.tipo ?? '');
+    document.getElementById('geoModelo').value = String(g.Archivo_Modelo_Base ?? g.modelo ?? '');
+    document.getElementById('geoEscala').value = String(g.Escala_XYZ ?? g.escala ?? '100% / 100% / 100%');
+    document.getElementById('geoEstructura').value = String(g.Capa_Paredes_Relleno ?? g.estructura ?? '');
+    document.getElementById('geoVelocidades').value = String(g.Velocidades_Clave ?? g.velocidades ?? '');
+    document.getElementById('geoNotas').value = String(g.Notas_Geometria ?? g.notas ?? '');
+  } else {
+    title.textContent = 'Nuevo Perfil de Geometría';
+    const nextNum = String((state.geometrias || []).length + 1).padStart(2, '0');
+    document.getElementById('geoId').value = `GEO-${nextNum}`;
+    populateGeoFilamentSelect('#11');
+    document.getElementById('geoTipo').value = '';
+    document.getElementById('geoModelo').value = '';
+    document.getElementById('geoEscala').value = '100% / 100% / 100%';
+    document.getElementById('geoEstructura').value = '';
+    document.getElementById('geoVelocidades').value = '';
+    document.getElementById('geoNotas').value = '';
+  }
+
+  const modal = document.getElementById('geoModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+    function closeGeoModal() {
+      const modal = document.getElementById('geoModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================
+    // 8. SINCRONIZACIÓN BIDIRECCIONAL CON GOOGLE SHEETS
+    // =========================================================
+    async function pullFromSheets() {
+      const url = state.appsScriptUrl.trim();
+      if (!url) {
+        showToast('Primero pegá y guardá la URL de tu Google Apps Script.', 'warning');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast('Sin conexión a internet. Seguí trabajando en modo local.', 'error');
+        return;
+      }
+
+      const executePull = async () => {
+        try {
+          showToast('Descargando datos desde Google Sheets...', 'info');
+          const res = await fetch(url, { method: 'GET' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!Array.isArray(data.filamentos)) throw new Error('Formato JSON inválido desde Apps Script');
+
+          state.filamentos = data.filamentos;
+          if (Array.isArray(data.geometrias)) state.geometrias = data.geometrias;
+          state.pendingLocalChanges = false;
+          state.lastRemoteSync = new Date().toISOString();
+          saveState(false);
+          renderAll();
+          showToast('Sincronización Online → Local completada.', 'success');
+        } catch (err) {
+          showToast(`Error al descargar: ${err.message}`, 'error');
+        }
+      };
+
+      if (state.pendingLocalChanges) {
+        openConfirm(
+          'Cambios locales sin subir',
+          'Tenés modificaciones locales pendientes. Si descargás desde Google Sheets se sobrescribirán. ¿Querés continuar?',
+          executePull
+        );
+      } else {
+        executePull();
+      }
+    }
+
+    async function pushToSheets() {
+      const url = state.appsScriptUrl.trim();
+      if (!url) {
+        showToast('Primero pegá y guardá la URL de tu Google Apps Script.', 'warning');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast('Sin conexión a internet. Los cambios siguen seguros localmente.', 'error');
+        return;
+      }
+
+      try {
+        showToast('Subiendo cambios locales a Google Sheets...', 'info');
+        const payload = {
+          filamentos: state.filamentos,
+          geometrias: state.geometrias,
+          allowEmptyGeometrias: state.geometrias.length === 0,
+          updatedAt: new Date().toISOString()
+        };
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        state.pendingLocalChanges = false;
+        state.lastRemoteSync = new Date().toISOString();
+        saveState(false);
+        showToast('Sincronización Local → Online completada.', 'success');
+      } catch (err) {
+        showToast(`Error al subir: ${err.message}`, 'error');
+      }
+    }
+
+    // =========================================================
+    // 9. EXPORTAR / IMPORTAR RESPALDO JSON
+    // =========================================================
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const fecha = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `mi-filateca-u1-${fecha}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON exportado.', 'success');
+    }
+
+    function importJSON(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.filamentos)) throw new Error('Archivo sin lista de filamentos');
+          state.filamentos = parsed.filamentos;
+          if (Array.isArray(parsed.geometrias)) state.geometrias = parsed.geometrias;
+          if (typeof parsed.appsScriptUrl === 'string') state.appsScriptUrl = parsed.appsScriptUrl;
+          saveState(true);
+          renderAll();
+          document.getElementById('appsScriptUrlInput').value = state.appsScriptUrl;
+          showToast('Respaldo JSON importado correctamente.', 'success');
+        } catch (err) {
+          showToast(`No se pudo importar: ${err.message}`, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================
+    // 10. EVENTOS E INICIALIZACIÓN
+    // =========================================================
+    function renderAll() {
+      renderKPIs();
+      renderFilamentos();
+      renderGeometrias();
+      updateSyncIndicators();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Red
+      updateNetworkIndicator();
+      window.addEventListener('online', () => {
+        updateNetworkIndicator();
+        showToast('Conexión restablecida. Podés sincronizar desde ⚙ Sincronizar / Sheets.', 'info');
+      });
+      window.addEventListener('offline', () => {
+        updateNetworkIndicator();
+        showToast('Sin conexión. Modo Offline-First activo.', 'warning');
+      });
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.className = 'tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition';
+          });
+          btn.className = 'tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-cyan-400 text-cyan-400 transition';
+          document.getElementById('tab-filamentos').classList.toggle('hidden', tab !== 'filamentos');
+          document.getElementById('tab-geometrias').classList.toggle('hidden', tab !== 'geometrias');
+        });
+      });
+
+      // Filtros Filamentos
+      document.getElementById('searchInput').addEventListener('input', renderFilamentos);
+      document.getElementById('estadoFilterSelect').addEventListener('change', renderFilamentos);
+      document.querySelectorAll('.mat-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          activeMaterial = chip.dataset.material;
+          document.querySelectorAll('.mat-chip').forEach(c => {
+            c.className = 'mat-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition';
+          });
+          chip.className = 'mat-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 text-white transition';
+          renderFilamentos();
+        });
+      });
+
+      // Modal Filamento
+      document.getElementById('closeFilamentModal').addEventListener('click', closeFilamentModal);
+      document.getElementById('cancelFilamentModal').addEventListener('click', closeFilamentModal);
+      document.querySelectorAll('.quick-estado').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('editEstado').value = btn.textContent.trim();
+        });
+      });
+      document.getElementById('editCosto').addEventListener('input', () => {
+        const id = document.getElementById('editId').value;
+        const f = state.filamentos.find(i => String(i.id ?? i.ID ?? '').trim() === String(id).trim());
+        if (f) updateLiveCostoLabel(f.pesoInicial ?? f.Peso_Inicial_g ?? 0);
+      });
+      document.getElementById('filamentForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editId').value.trim();
+        const idx = state.filamentos.findIndex(
+          item => String(item.id ?? item.ID ?? '').trim() === id
+        );
+        if (idx === -1) {
+          showToast(`No se encontró ${id} para guardar.`, 'error');
+          return;
+        }
+
+        const prev = state.filamentos[idx];
+        const estado = document.getElementById('editEstado').value.trim();
+        const pesoRestante = parseFloat(document.getElementById('editPesoRestante').value) || 0;
+        const costoRollo = document.getElementById('editCosto').value.trim();
+        const merma = parseFloat(document.getElementById('editMerma').value) || 0;
+        const secado = document.getElementById('editSecado').value.trim();
+        const boquilla = document.getElementById('editBoquilla').value.trim();
+        const cama = document.getElementById('editCama').value.trim();
+        const flujo = document.getElementById('editFlujo').value.trim();
+        const pa = document.getElementById('editPA').value.trim();
+        const retraccion = document.getElementById('editRetraccion').value.trim();
+        const ventilador = document.getElementById('editVentilador').value.trim();
+        const notasTecnicas = document.getElementById('editNotasTecnicas').value.trim();
+        const notasExtras = document.getElementById('editNotasExtras').value.trim();
+
+        state.filamentos[idx] = {
+          ...prev,
+          id: prev.id ?? prev.ID ?? id,
+          ID: prev.ID ?? prev.id ?? id,
+          estado,
+          Estado_Humedad_Swatch: estado,
+          pesoRestante,
+          Peso_Restante_g: pesoRestante,
+          costoRollo,
+          Costo_Rollo_ARS: costoRollo,
+          merma,
+          Merma_pct: merma,
+          secado,
+          Secado_Recomendado: secado,
+          boquilla,
+          Temp_Boquilla_C: boquilla,
+          cama,
+          Temp_Cama_PEI_C: cama,
+          flujo,
+          Flujo_Vol_Max: flujo,
+          pa,
+          Pressure_Advance_K: pa,
+          retraccion,
+          Retraccion: retraccion,
+          ventilador,
+          Ventilador_pct: ventilador,
+          notasTecnicas,
+          Notas_Tecnicas_Calibracion: notasTecnicas,
+          notasExtras,
+          Notas_Extras_Personales: notasExtras
+        };
+
+        saveState(true);
+        renderAll();
+        closeFilamentModal();
+        showToast(`${id} guardado localmente.`, 'success');
+      });
+
+      // Modal Geometrías
+      document.getElementById('addGeoBtn').addEventListener('click', () => openGeoModal(-1));
+      document.getElementById('closeGeoModal').addEventListener('click', closeGeoModal);
+      document.getElementById('cancelGeoModal').addEventListener('click', closeGeoModal);
+      document.getElementById('geoForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const idx = parseInt(document.getElementById('geoEditIndex').value, 10);
+        const prev = idx >= 0 ? (state.geometrias[idx] || {}) : {};
+
+        const id = document.getElementById('geoId').value.trim();
+        const idFilamento = document.getElementById('geoFilamentoId').value;
+        const tipo = document.getElementById('geoTipo').value.trim();
+        const modelo = document.getElementById('geoModelo').value.trim();
+        const escala = document.getElementById('geoEscala').value.trim();
+        const estructura = document.getElementById('geoEstructura').value.trim();
+        const velocidades = document.getElementById('geoVelocidades').value.trim();
+        const notas = document.getElementById('geoNotas').value.trim();
+
+        const geo = {
+          ...prev,
+          id,
+          ID_Perfil: id,
+          idFilamento,
+          ID_Filamento: idFilamento,
+          tipo,
+          Geometria_Caso_Uso: tipo,
+          modelo,
+          Archivo_Modelo_Base: modelo,
+          escala,
+          Escala_XYZ: escala,
+          estructura,
+          Capa_Paredes_Relleno: estructura,
+          velocidades,
+          Velocidades_Clave: velocidades,
+          notas,
+          Notas_Geometria: notas
+        };
+
+        if (idx >= 0) {
+          state.geometrias[idx] = geo;
+        } else {
+          state.geometrias.push(geo);
+        }
+        saveState(true);
+        renderAll();
+        closeGeoModal();
+        showToast(`Perfil ${geo.id} guardado localmente.`, 'success');
+      });
+
+      // Modal Sincronización
+      const syncModal = document.getElementById('syncModal');
+      document.getElementById('openSyncModalBtn').addEventListener('click', () => {
+        document.getElementById('appsScriptUrlInput').value = state.appsScriptUrl || '';
+        updateSyncIndicators();
+        syncModal.classList.remove('hidden');
+        syncModal.classList.add('flex');
+      });
+      document.getElementById('closeSyncModal').addEventListener('click', () => {
+        syncModal.classList.add('hidden');
+        syncModal.classList.remove('flex');
+      });
+      document.getElementById('saveUrlBtn').addEventListener('click', () => {
+        state.appsScriptUrl = document.getElementById('appsScriptUrlInput').value.trim();
+        saveState(false);
+        showToast('URL de Google Apps Script guardada.', 'success');
+      });
+      document.getElementById('pullOnlineBtn').addEventListener('click', pullFromSheets);
+      document.getElementById('pushLocalBtn').addEventListener('click', pushToSheets);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        if (e.target.files[0]) importJSON(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      // Confirm modal
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+      document.getElementById('confirmAcceptBtn').addEventListener('click', () => {
+        const cb = confirmCallback;
+        closeConfirm();
+        if (cb) cb();
+      });
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
